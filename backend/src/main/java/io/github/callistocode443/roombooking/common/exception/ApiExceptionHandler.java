@@ -22,6 +22,14 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
+    @ExceptionHandler(ApiException.class)
+    protected ProblemDetail handleApiError(ApiException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.status(), exception.getMessage());
+        problem.setType(URI.create("urn:room-booking:problem:" + exception.code()));
+        problem.setProperty("code", exception.code());
+        return problem;
+    }
+
     @ExceptionHandler(Exception.class)
     protected ResponseEntity<Object> handleUnexpected(Exception exception, WebRequest request) {
         return handleExceptionInternal(exception, null, new HttpHeaders(),

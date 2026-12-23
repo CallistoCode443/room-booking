@@ -1,4 +1,6 @@
 spring:
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   application:
     name: room-booking
   profiles:
@@ -42,3 +44,9 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+auth:
+  jwt-secret: ${JWT_SECRET}
+  secure-cookies: ${COOKIE_SECURE:true}
+  admin-email: ${ADMIN_EMAIL:}
+  admin-password: ${ADMIN_PASSWORD:}
