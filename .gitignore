@@ -1,0 +1,31 @@
+# Локальная конфигурация
+.env
+.env.*
+!.env.example
+**/application-local.yml
+**/application-local.properties
+compose.override.yaml
+*.log
+
+# Java, Maven
+target/
+*.class
+.mvn/wrapper/*.zip
+
+# Vue, Vite, Playwright
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# IDE и ОС
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
