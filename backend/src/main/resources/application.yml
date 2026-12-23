@@ -3,6 +3,10 @@ spring:
     name: room-booking
   profiles:
     default: dev
+  datasource:
+    hikari:
+      connection-timeout: 2000
+      validation-timeout: 1000
   jpa:
     open-in-view: false
     hibernate:
@@ -11,7 +15,22 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: OFF
+    org.hibernate.orm.jdbc.bind: OFF
+    org.springframework.jdbc.core: WARN
+
 management:
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
   endpoints:
     web:
       base-path: /api/v1
