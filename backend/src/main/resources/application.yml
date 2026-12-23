@@ -17,3 +17,9 @@ management:
       base-path: /api/v1
       exposure:
         include: health
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
