@@ -27,6 +27,11 @@ export const router = createRouter({
           meta: { admin: true, title: "Пользователи" },
         },
         {
+          path: "admin/reports",
+          component: () => import("../features/reports/ReportsPage.vue"),
+          meta: { admin: true, title: "Отчёты" },
+        },
+        {
           path: "admin/bookings",
           component: () => import("../features/bookings/BookingListPage.vue"),
           props: { administration: true },

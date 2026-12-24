@@ -47,6 +47,7 @@ async function logout() {
         <RouterLink to="/admin/equipment">Оборудование</RouterLink>
         <RouterLink to="/admin/users">Пользователи</RouterLink>
         <RouterLink to="/admin/bookings">Все бронирования</RouterLink>
+        <RouterLink to="/admin/reports">Отчёты</RouterLink>
       </template>
     </nav>
     <main class="layout-main">

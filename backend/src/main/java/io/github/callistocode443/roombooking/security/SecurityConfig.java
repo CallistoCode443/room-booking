@@ -50,6 +50,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/bookings").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.HEAD, "/api/v1/bookings").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/rooms/**", "/api/v1/equipment/**").authenticated()
+                        .requestMatchers("/api/v1/reports/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/admin/**", "/api/v1/rooms/**", "/api/v1/equipment/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(errorsConfig -> errorsConfig

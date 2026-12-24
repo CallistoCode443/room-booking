@@ -50,6 +50,9 @@ interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query(DETAILS + " WHERE b.id = :id")
     Optional<Row> details(long id);
 
+    @Query(DETAILS + " WHERE b.startAt >= :start AND b.startAt < :end ORDER BY b.startAt, b.id")
+    Page<Row> report(Instant start, Instant end, Pageable pageable);
+
     String FILTERS = """
             WHERE (:owner IS NULL OR b.organizerId = :owner)
             AND (:roomId IS NULL OR b.roomId = :roomId)
