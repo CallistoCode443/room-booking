@@ -16,7 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-class RoomService {
+public class RoomService {
     private final RoomRepository rooms;
     private final EquipmentRepository equipment;
     private final RoomMapper mapper;
@@ -68,7 +68,7 @@ class RoomService {
         return new ApiException(HttpStatus.NOT_FOUND, "EQUIPMENT_NOT_FOUND", "Оборудование не найдено.");
     }
 
-    List<RoomView> catalog(boolean includeInactive) {
+    public List<RoomView> catalog(boolean includeInactive) {
         return rooms.catalog(includeInactive).stream().map(mapper::view).toList();
     }
 

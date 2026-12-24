@@ -18,11 +18,6 @@ export const router = createRouter({
       meta: { public: true, title: "Регистрация" },
     },
     {
-      path: "/calendar",
-      component: WorkspaceLayout,
-      meta: { title: "Расписание" },
-    },
-    {
       path: "/profile",
       component: WorkspaceLayout,
       meta: { title: "Мой профиль" },
@@ -31,6 +26,16 @@ export const router = createRouter({
       path: "/",
       component: WorkspaceLayout,
       children: [
+        {
+          path: "calendar",
+          component: () => import("../features/calendar/CalendarPage.vue"),
+          meta: { title: "Расписание" },
+        },
+        {
+          path: "search",
+          component: () => import("../features/calendar/SearchPage.vue"),
+          meta: { title: "Поиск переговорной" },
+        },
         {
           path: "bookings/new",
           component: () => import("../features/bookings/BookingPage.vue"),

@@ -7,6 +7,7 @@ import Textarea from "primevue/textarea";
 import { api } from "../../shared/api/client";
 import { describeError } from "../../shared/api/errors";
 import type { Room } from "../rooms/catalog";
+import PeriodFields from "./PeriodFields.vue";
 import { defaults, instant, local, slots, type Booking } from "./booking";
 
 const { booking } = defineProps<{ booking?: Booking }>();
@@ -14,9 +15,18 @@ const emit = defineEmits<{ saved: [value: Booking]; close: [] }>();
 const router = useRouter();
 const route = useRoute();
 const now = Date.now();
-const today = local(now).date;
-const limit = local(now + 30 * 86400000).date;
-const initial = defaults(now);
+const { date, start, end } = route.query;
+const initial =
+  typeof date === "string" &&
+  /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) &&
+  typeof start === "string" &&
+  typeof end === "string" &&
+  slots.includes(start) &&
+  slots.includes(end) &&
+  end > start &&
+  slots.indexOf(end) - slots.indexOf(start) <= 32
+    ? { date, start, end }
+    : defaults(now);
 const form = ref({
   roomId: booking?.roomId ?? (Number(route.query.roomId) || null),
   title: booking?.title ?? "",
@@ -36,14 +46,6 @@ const overflow = computed(
   () => room.value && Number(form.value.count) > room.value.capacity,
 );
 const roomField = ref<globalThis.HTMLSelectElement>();
-const endTimes = computed(() => {
-  const start = slots.indexOf(form.value.start);
-  return slots.slice(start + 1, start + 33);
-});
-function adjustEnd() {
-  if (!endTimes.value.includes(form.value.end))
-    form.value.end = endTimes.value[Math.min(3, endTimes.value.length - 1)];
-}
 function another() {
   form.value.roomId = null;
   roomField.value?.focus();
@@ -109,25 +111,11 @@ async function save() {
       <label class="wide"
         >Название встречи<InputText required v-model="form.title"
       /></label>
-      <label class="wide"
-        >Дата<input
-          type="date"
-          required
-          :min="today"
-          :max="limit"
-          v-model="form.date"
-      /></label>
-      <label
-        >Начало<select v-model="form.start" @change="adjustEnd">
-          <option v-for="t in slots.slice(0, -1)" :key="t">{{ t }}</option>
-        </select></label
-      >
-      <label
-        >Окончание<select v-model="form.end" required>
-          <option v-for="t in endTimes" :key="t">{{ t }}</option>
-        </select></label
-      >
-      <p class="wide">Время московское · 08:00–22:00 · до 8 часов</p>
+      <PeriodFields
+        v-model:date="form.date"
+        v-model:start="form.start"
+        v-model:end="form.end"
+      />
       <label class="wide"
         >Описание (необязательно)<Textarea rows="2" v-model="form.description"
       /></label>
@@ -162,26 +150,6 @@ async function save() {
   <p v-if="error" class="error" role="alert">{{ error }}</p>
 </template>
 <style scoped>
-.booking-fields {
-  max-width: 560px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.booking-fields :is(input, textarea, select) {
-  display: block;
-  font: inherit;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  margin-top: 5px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  padding: 8px;
-  color: #173936;
-  background: white;
-}
 .warning {
   padding: 14px;
   border-radius: 10px;

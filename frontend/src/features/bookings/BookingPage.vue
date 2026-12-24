@@ -114,6 +114,13 @@ onUnmounted(() => globalThis.clearTimeout(timer));
           @click="load('finish')"
         />
       </div>
+      <RouterLink
+        :to="{
+          path: '/calendar',
+          query: { date: local(booking.startAt).date, roomId: booking.roomId },
+        }"
+        >К расписанию на этот день</RouterLink
+      >
     </article>
     <Button v-if="error" label="Обновить" text @click="load()" />
   </template>

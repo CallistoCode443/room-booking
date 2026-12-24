@@ -10,6 +10,7 @@ export type Booking = {
   roomId: number;
   roomName: string;
   organizerName: string;
+  organizerId?: number;
   title: string;
   startAt: string;
   endAt: string;

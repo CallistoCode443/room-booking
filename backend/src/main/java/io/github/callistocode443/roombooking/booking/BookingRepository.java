@@ -1,7 +1,10 @@
 package io.github.callistocode443.roombooking.booking;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,6 +28,18 @@ interface BookingRepository extends JpaRepository<Booking, Long> {
                    CONCAT(u.firstName, ' ', u.lastName) AS organizerName
             FROM Booking b JOIN Room r ON r.id = b.roomId JOIN User u ON u.id = b.organizerId
             """;
+
+    String OVERLAP = """
+            WHERE b.status = ACTIVE AND b.startAt < :endAt
+            AND COALESCE(b.finishedAt, b.endAt) > :startAt
+            AND (b.finishedAt IS NULL OR b.finishedAt > b.startAt)
+            """;
+
+    @Query("SELECT DISTINCT b.roomId FROM Booking b " + OVERLAP)
+    Set<Long> occupied(Instant startAt, Instant endAt);
+
+    @Query(DETAILS + OVERLAP + " AND r.active = true ORDER BY b.startAt, b.id")
+    List<Row> schedule(Instant startAt, Instant endAt);
 
     interface Row {
         Booking getBooking();

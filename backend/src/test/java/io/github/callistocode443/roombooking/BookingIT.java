@@ -258,4 +258,102 @@ class BookingIT {
                 SELECT COUNT(*) FROM bookings b JOIN rooms r ON r.id=b.room_id WHERE NOT r.is_active
                 """, Integer.class)).isZero();
     }
+
+    private static final String DAY = "/api/v1/calendar?date=2026-03-01";
+
+    private MockHttpServletRequestBuilder search(String start, String end) {
+        return get("/api/v1/rooms/available")
+                .param("startAt", "2026-03-01T" + start + ":00+03:00")
+                .param("endAt", "2026-03-01T" + end + ":00+03:00");
+    }
+
+    @Test
+    void searchRequiresAllEquipmentAndInclusiveCapacity() throws Exception {
+        db.update("UPDATE rooms SET capacity = id - 3");
+        db.update("INSERT INTO equipment (id, name) VALUES (1,'Экран'),(2,'Доска')");
+        db.update("INSERT INTO room_equipment VALUES (10,1),(10,2),(11,1),(11,2),(12,1)");
+        var minimum = search("11:00", "12:00").param("minCapacity", "8");
+        var results = expect(owner, minimum, null, 200);
+        assertThat(results.size()).isEqualTo(2);
+        assertThat(results.get(0).get("capacity").asInt()).isEqualTo(8);
+        assertThat(results.get(1).get("capacity").asInt()).isEqualTo(9);
+        var both = expect(owner, minimum.param("equipmentIds", "1", "2"), null, 200);
+        assertThat(both.size()).isOne();
+        assertThat(both.get(0).get("id").asLong()).isEqualTo(11);
+        expect(admin, patch("/api/v1/rooms/11/status"), DISABLE, 200);
+        assertThat(expect(owner, minimum, null, 200).size()).isZero();
+        assertThat(expect(owner, get(DAY), null, 200).get("rooms").size()).isEqualTo(2);
+        expect(owner, search("11:10", "12:00"), null, 422);
+        expect(owner, search("11:00", "12:00").param("minCapacity", "0"), null, 400);
+    }
+
+    @Test
+    void calendarLimitsFieldsAndMatchesAvailabilityAfterCancellation() throws Exception {
+        var created = expect(owner, post(API), slot(10), 201);
+        expect(owner, post(API), slot(11).replace("03-01", "03-02"), 201);
+        var day = expect(colleague, get(DAY), null, 200);
+        assertThat(day.get("date").asString()).isEqualTo("2026-03-01");
+        assertThat(day.get("bookings").size()).isOne();
+        assertThat(day.get("bookings").get(0).propertyNames()).containsExactlyInAnyOrder(
+                "id", "roomId", "roomName", "title", "organizerName", "startAt", "endAt");
+        var tomorrow = expect(colleague, get(DAY.replace("03-01", "03-02")), null, 200);
+        assertThat(tomorrow.get("bookings").get(0).get("roomId").asLong()).isEqualTo(11);
+        assertThat(expect(owner, get(DAY), null, 200).get("bookings").get(0)).isEqualTo(created);
+        assertThat(expect(admin, get(DAY), null, 200).get("bookings").get(0)).isEqualTo(created);
+        assertThat(expect(colleague, search("11:45", "12:15"), null, 200).size()).isEqualTo(2);
+        assertThat(expect(colleague, search("12:00", "12:15"), null, 200).size()).isEqualTo(3);
+        expect(owner, post(API + "/" + created.get("id").asLong() + "/cancel"), VERSION, 200);
+        assertThat(expect(colleague, get(DAY), null, 200).get("bookings").size()).isZero();
+        assertThat(expect(colleague, search("11:00", "12:00"), null, 200).size()).isEqualTo(3);
+    }
+
+    @Test
+    void earlyFinishShortensCalendarAndReleasesRoomForSearch() throws Exception {
+        db.update("""
+                INSERT INTO bookings (id,room_id,organizer_id,title,start_at,end_at,created_at,updated_at)
+                VALUES (901,10,20,'Test','2026-03-01 10:00+03','2026-03-01 12:00+03',NOW(),NOW())
+                """);
+        assertThat(expect(colleague, search("11:00", "12:00"), null, 200).size()).isEqualTo(2);
+        expect(owner, post(API + "/901/finish"), VERSION, 200);
+        var meeting = expect(colleague, get(DAY), null, 200).get("bookings").get(0);
+        assertThat(meeting.get("endAt").asString()).isEqualTo("2026-03-01T07:47:00Z");
+        assertThat(expect(colleague, search("11:00", "12:00"), null, 200).size()).isEqualTo(3);
+    }
+
+    @Test
+    void queryCountDoesNotGrowWithCatalog(@Autowired jakarta.persistence.EntityManagerFactory factory)
+            throws Exception {
+        var stats = factory.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        stats.setStatisticsEnabled(true);
+        try {
+            db.update("DELETE FROM rooms WHERE id <> 10");
+            expect(owner, post(API), slot(10), 201);
+            stats.clear();
+            expect(owner, get(DAY), null, 200);
+            long calendarQueries = stats.getPrepareStatementCount();
+            expect(owner, search("12:00", "13:00"), null, 200);
+            long searchQueries = stats.getPrepareStatementCount() - calendarQueries;
+            assertThat(calendarQueries).isEqualTo(3);
+            assertThat(searchQueries).isEqualTo(3);
+            db.update("""
+                    INSERT INTO rooms (id,name,capacity,floor,location,created_at,updated_at)
+                    SELECT n, 'Room ' || n, 8, 1, 'A', NOW(), NOW() FROM generate_series(11,59) n
+                    """);
+            db.update("""
+                    INSERT INTO bookings (room_id,organizer_id,title,start_at,end_at,created_at,updated_at)
+                    SELECT n,21,'Test','2026-03-01 08:00+03'::TIMESTAMPTZ + (n-11)*INTERVAL '15 minutes',
+                        '2026-03-01 08:15+03'::TIMESTAMPTZ + (n-11)*INTERVAL '15 minutes', NOW(), NOW()
+                    FROM generate_series(11,59) n
+                    """);
+            stats.clear();
+            var day = expect(owner, get(DAY), null, 200);
+            assertThat(day.get("rooms").size()).isEqualTo(50);
+            assertThat(day.get("bookings").size()).isEqualTo(50);
+            assertThat(stats.getPrepareStatementCount()).isEqualTo(calendarQueries);
+            expect(owner, search("12:00", "13:00"), null, 200);
+            assertThat(stats.getPrepareStatementCount()).isEqualTo(calendarQueries + searchQueries);
+        } finally {
+            stats.setStatisticsEnabled(false);
+        }
+    }
 }
