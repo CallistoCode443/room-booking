@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -116,6 +117,47 @@ class BookingIT {
         var result = send(actor, request, payload);
         assertThat(result.status()).as(result.body().toString()).isEqualTo(status);
         return result.body();
+    }
+
+    @Test
+    void errorResponsesFollowProblemContract() throws Exception {
+        ProblemAssertions.assertProblem(mvc.perform(get(API + "/me").cookie(owner).param("size", "private-data")),
+                400, "VALIDATION_ERROR", API + "/me");
+        ProblemAssertions.assertProblem(mvc.perform(get(API + "/me")), 401, "AUTHENTICATION_REQUIRED", API + "/me");
+        ProblemAssertions.assertProblem(mvc.perform(get(API).cookie(owner)), 403, "ACCESS_DENIED", API);
+        ProblemAssertions.assertProblem(mvc.perform(get(API + "/0").cookie(owner)), 404, "BOOKING_NOT_FOUND", API + "/0");
+        var csrf = mvc.perform(get("/api/v1/auth/csrf")).andReturn().getResponse();
+        var token = json.readTree(csrf.getContentAsByteArray()).get("token").asString();
+        expect(owner, post(API), slot(10), 201);
+        for (boolean invalid : List.of(false, true)) {
+            var payload = invalid ? data(10, "11:01", "12:00") : slot(10);
+            var result = mvc.perform(post(API).cookie(owner, csrf.getCookie("XSRF-TOKEN"))
+                    .header("X-XSRF-TOKEN", token).contentType(MediaType.APPLICATION_JSON)
+                    .content(payload.replace("План", "private-data")));
+            ProblemAssertions.assertProblem(result, invalid ? 422 : 409,
+                    invalid ? "INVALID_BOOKING_PERIOD" : "ROOM_ALREADY_BOOKED", API);
+        }
+    }
+
+    @Test
+    void searchDoesNotReserveSlotAndMoveRechecksOrganizer() throws Exception {
+        assertThat(expect(owner, search("11:00", "12:00"), null, 200).size()).isEqualTo(3);
+        expect(colleague, post(API), slot(10), 201);
+        expect(owner, post(API), slot(10), 409);
+        expect(owner, post(API), slot(11), 201);
+        var later = expect(owner, post(API), data(12, "13:00", "14:00"), 201);
+        var path = API + "/" + later.get("id").asLong();
+        assertThat(expect(owner, put(path), slot(12), 409).get("code").asString())
+                .isEqualTo("ORGANIZER_ALREADY_BOOKED");
+        assertThat(expect(owner, get(path), null, 200)).isEqualTo(later);
+    }
+
+    @RepeatedTest(3)
+    void concurrentEditsOnlyApplyOneVersion() throws Exception {
+        var path = API + "/" + expect(owner, post(API), slot(10), 201).get("id").asLong();
+        race(() -> send(owner, put(path), slot(11)), () -> send(owner, put(path), slot(12)), 200);
+        assertThat(db.queryForObject("SELECT version FROM bookings", Long.class)).isOne();
+        assertThat(db.queryForObject("SELECT room_id FROM bookings", Long.class)).isIn(11L, 12L);
     }
 
     @Test
@@ -241,7 +283,7 @@ class BookingIT {
         }
     }
 
-    @Test
+    @RepeatedTest(3)
     void concurrentCreateMoveAndDisablePreserveInvariants() throws Exception {
         race(() -> send(owner, post(API), slot(10)), () -> send(colleague, post(API), slot(10)), 201);
         assertThat(db.queryForObject("SELECT COUNT(*) FROM bookings", Integer.class)).isOne();

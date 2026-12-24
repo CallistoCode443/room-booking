@@ -1,5 +1,6 @@
 package io.github.callistocode443.roombooking.common.exception;
 
+import io.github.callistocode443.roombooking.ProblemAssertions;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
@@ -79,7 +80,9 @@ class ApiExceptionHandlerTest {
 
     @Test
     void unexpectedFailureHidesExceptionAndStackTrace() throws Exception {
-        mvc.perform(get("/probe/failure").param("token", "private-data"))
+        var failure = mvc.perform(get("/probe/failure").param("token", "private-data"));
+        ProblemAssertions.assertProblem(failure, 500, "INTERNAL_ERROR", "/probe/failure");
+        failure
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))

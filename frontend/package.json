@@ -6,8 +6,9 @@
     "dev": "vite",
     "build": "vite build",
     "type-check": "vue-tsc --noEmit",
-    "lint": "eslint src vite.config.ts",
-    "format:check": "prettier --check src *.ts *.js *.html package.json tsconfig.json",
+    "lint": "eslint src tests vite.config.ts playwright.config.js",
+    "format:check": "prettier --check src tests/e2e/*.js *.ts *.js *.html package.json tsconfig.json",
+    "test:e2e": "bash tests/e2e/run.sh",
     "test": "vitest run"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.66.1",
     "@vitejs/plugin-vue": "^6.0.0",
     "eslint": "^10.17.0",
     "eslint-plugin-vue": "^10.0.0",

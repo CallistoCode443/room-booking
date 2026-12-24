@@ -5,6 +5,7 @@ import jakarta.servlet.http.Cookie;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -139,9 +140,15 @@ class AuthenticationIT {
                 """, Boolean.class, next.getValue())).isTrue();
     }
 
-    @Test
+    @RepeatedTest(3)
     void simultaneousRefreshHasOneWinner() throws Exception {
-        var refresh = login("race@example.test").getCookie("refresh_token");
+        var email = "race-" + java.util.UUID.randomUUID() + "@example.test";
+        var refresh = login(email).getCookie("refresh_token");
+        String activeHash = """
+                SELECT s.token_hash FROM refresh_sessions s JOIN users u ON u.id = s.user_id
+                WHERE u.email = ? AND s.revoked_at IS NULL
+                """;
+        var previous = jdbc.queryForObject(activeHash, String.class, email);
         var first = request("refresh").cookie(refresh);
         var second = request("refresh").cookie(refresh);
         var start = new CountDownLatch(1);
@@ -157,6 +164,7 @@ class AuthenticationIT {
             start.countDown();
             assertThat(new int[]{a.get(10, TimeUnit.SECONDS), b.get(10, TimeUnit.SECONDS)})
                     .containsExactlyInAnyOrder(204, 401);
+            assertThat(jdbc.queryForObject(activeHash, String.class, email)).isNotNull().isNotEqualTo(previous);
         }
     }
 

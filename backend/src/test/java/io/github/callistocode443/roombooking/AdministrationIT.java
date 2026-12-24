@@ -7,6 +7,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -175,7 +176,7 @@ class AdministrationIT {
         }
     }
 
-    @Test
+    @RepeatedTest(3)
     void concurrentDemotionAndBlockLeaveAnActiveAdministrator() throws Exception {
         var self = USERS + "/" + adminId;
         expect(admin, write(patch(self + "/role"), DEMOTE), 409);
@@ -189,7 +190,7 @@ class AdministrationIT {
                 .isOne();
     }
 
-    @Test
+    @RepeatedTest(3)
     void blockingRacesWithCreationWithoutLeavingAnActiveBooking() throws Exception {
         var create = write(post(BOOKINGS), MEETING).cookie(employee);
         var block = write(patch(target + "/status"), BLOCK).cookie(admin);
