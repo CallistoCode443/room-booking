@@ -88,7 +88,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="auth-page" :class="{ 'login-page': !registering }">
+  <main class="auth-page">
     <section class="auth-panel">
       <BrandMark />
       <div class="auth-content">
@@ -200,9 +200,5 @@ async function submit() {
         </p>
       </div>
     </section>
-    <aside v-if="registering" class="art-panel">
-      <h2>Переговорные<br />вашего офиса</h2>
-      <img src="../../assets/office.svg" alt="" />
-    </aside>
   </main>
 </template>

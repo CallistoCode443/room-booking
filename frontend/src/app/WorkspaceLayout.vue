@@ -36,9 +36,12 @@ async function logout() {
     </header>
     <nav class="layout-sidebar" aria-label="Навигация">
       <RouterLink to="/calendar">Расписание</RouterLink>
+      <RouterLink to="/rooms">Переговорные</RouterLink>
       <RouterLink to="/profile">Мой профиль</RouterLink>
       <template v-if="session.profile.role === 'ADMIN'">
         <small>Администрирование</small>
+        <RouterLink to="/admin/rooms">Комнаты</RouterLink>
+        <RouterLink to="/admin/equipment">Оборудование</RouterLink>
         <RouterLink to="/admin/users">Пользователи</RouterLink>
       </template>
     </nav>
@@ -59,7 +62,10 @@ async function logout() {
       <p v-else-if="$route.path === '/calendar'">
         Здесь появится расписание переговорных. Бронирование пока недоступно.
       </p>
-      <p v-else>Здесь появится управление сотрудниками и их ролями.</p>
+      <p v-else-if="$route.path === '/admin/users'">
+        Здесь появится управление сотрудниками и их ролями.
+      </p>
+      <RouterView />
     </main>
   </div>
 </template>

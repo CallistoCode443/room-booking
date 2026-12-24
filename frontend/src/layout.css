@@ -41,43 +41,27 @@ a:hover {
 .auth-page {
   min-height: 100dvh;
   background: #fff;
-  display: grid;
-  grid-template-columns: 52% 48%;
+  display: flex;
   padding: 20px;
 }
 .auth-panel {
   padding: clamp(14px, 3vw, 48px);
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
+  width: 100%;
+  display: grid;
+  grid-template-rows: minmax(38px, 1fr) auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.auth-panel .brand {
+  align-self: start;
 }
 .auth-content {
   max-width: 414px;
   width: 100%;
   margin: auto;
-  padding-bottom: 5vh;
 }
 .intro {
   margin: 10px 0 28px;
-}
-.art-panel {
-  border-radius: 26px;
-  overflow: hidden;
-  background: #e1efe4;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.art-panel h2 {
-  color: #16483f;
-  letter-spacing: -0.05em;
-  line-height: 1.04;
-  font-size: clamp(44px, 4.7vw, 80px);
-  margin: 10% 10% 4%;
-}
-.art-panel img {
-  width: 100%;
-  display: block;
 }
 .form-grid {
   display: grid;
@@ -220,16 +204,11 @@ form > p.error {
   margin: 12px 0 24px;
 }
 @media (max-width: 800px) {
-  .auth-page,
   .layout-wrapper {
     display: block;
   }
   .auth-panel {
     padding: 12px 4px;
-    gap: clamp(48px, 10vh, 90px);
-  }
-  .art-panel {
-    display: none;
   }
   .layout-sidebar {
     margin: 14px 0;
@@ -252,20 +231,4 @@ form > p.error {
   .switch a {
     display: inline-block;
   }
-}
-.auth-page.login-page {
-  display: flex;
-}
-.login-page .auth-panel {
-  width: 100%;
-  display: grid;
-  grid-template-rows: minmax(38px, 1fr) auto 1fr;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-}
-.login-page .brand {
-  align-self: start;
-}
-.login-page .auth-content {
-  padding-bottom: 0;
 }

@@ -27,6 +27,32 @@ export const router = createRouter({
       component: WorkspaceLayout,
       meta: { title: "Мой профиль" },
     },
+    {
+      path: "/",
+      component: WorkspaceLayout,
+      children: [
+        {
+          path: "rooms",
+          component: () => import("../features/rooms/CatalogPage.vue"),
+          meta: { title: "Переговорные" },
+        },
+        {
+          path: "rooms/:id",
+          component: () => import("../features/rooms/CatalogPage.vue"),
+          meta: { title: "Карточка комнаты" },
+        },
+        {
+          path: "admin/rooms",
+          component: () => import("../features/rooms/ManageRooms.vue"),
+          meta: { title: "Управление комнатами", admin: true },
+        },
+        {
+          path: "admin/equipment",
+          component: () => import("../features/rooms/ManageEquipment.vue"),
+          meta: { title: "Оборудование", admin: true },
+        },
+      ],
+    },
     { path: "/admin", redirect: "/admin/users" },
     {
       path: "/admin/users",

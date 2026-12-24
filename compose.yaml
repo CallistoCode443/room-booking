@@ -17,6 +17,8 @@ services:
 
   backend:
     build: ./backend
+    volumes:
+      - room_images:/app/room-images
     environment:
       SPRING_PROFILES_ACTIVE: dev
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
@@ -63,3 +65,4 @@ services:
 
 volumes:
   postgres_data:
+  room_images:

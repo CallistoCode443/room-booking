@@ -1,0 +1,90 @@
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr));
+  gap: 18px;
+}
+.room-detail {
+  max-width: 760px;
+  margin-top: 18px;
+}
+.room-card {
+  border: 1px solid #dfe8e4;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.room-card img,
+.room-photo img {
+  width: 100%;
+  display: block;
+  max-height: 420px;
+  object-fit: contain;
+  background: #f4f7f6;
+}
+.room-grid img {
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+.room-info,
+.room-photo {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+.room-info h2 {
+  line-height: 1.2;
+}
+.description {
+  white-space: pre-line;
+}
+.room-tag {
+  border-radius: 8px;
+  background: #e4f7f0;
+  color: #005245;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.room-row,
+.room-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.room-row,
+.room-photo {
+  margin-top: 20px;
+  border-top: 1px solid #dfe8e4;
+  padding: 18px 0 0;
+  justify-content: space-between;
+}
+.room-form {
+  border: 0;
+  padding: 0;
+  margin: 20px 0;
+  min-width: 0;
+  max-width: 680px;
+}
+.room-form .p-inputtext,
+.room-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  min-width: 0;
+}
+.room-photo img {
+  max-width: 420px;
+  border-radius: 12px;
+}
+.room-actions input {
+  min-width: 0;
+  max-width: 100%;
+}
+.room-actions input[type="checkbox"] {
+  accent-color: #006956;
+}
+.room-actions label {
+  cursor: pointer;
+}
+.room-photo {
+  grid-template-columns: minmax(0, 1fr);
+}
