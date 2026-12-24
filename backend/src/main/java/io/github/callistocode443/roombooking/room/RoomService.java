@@ -1,6 +1,7 @@
 package io.github.callistocode443.roombooking.room;
 
 import io.github.callistocode443.roombooking.common.exception.ApiException;
+import io.github.callistocode443.roombooking.administration.RoomPolicy;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.List;
@@ -21,6 +22,7 @@ class RoomService {
     private final RoomMapper mapper;
     private final RoomImages images;
     private final Clock clock;
+    private final RoomPolicy policy;
 
     List<EquipmentView> equipment() {
         return equipment.findAllByOrderByName().stream().map(mapper::view).toList();
@@ -29,13 +31,22 @@ class RoomService {
     @Transactional
     EquipmentView saveEquipment(Long id, String name) {
         var item = id == null ? new Equipment(name) : item(id);
-        item.rename(name);
+        if (equipment.nameTaken(name.strip(), id)) {
+            throw duplicateEquipment();
+        }
+        if (id != null) {
+            item.rename(name);
+        }
         try {
             return mapper.view(equipment.saveAndFlush(item));
         } catch (DataIntegrityViolationException e) {
-            throw new ApiException(HttpStatus.CONFLICT, "EQUIPMENT_ALREADY_EXISTS",
-                    "Оборудование с таким названием уже есть.");
+            throw duplicateEquipment();
         }
+    }
+
+    private ApiException duplicateEquipment() {
+        return new ApiException(HttpStatus.CONFLICT, "EQUIPMENT_ALREADY_EXISTS",
+                "Оборудование с таким названием уже есть.");
     }
 
     @Transactional
@@ -74,7 +85,8 @@ class RoomService {
         if (version == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Укажите версию комнаты.");
         }
-        Room room = visible(id, true);
+        Room room = rooms.lock(id).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, "ROOM_NOT_FOUND", "Комната не найдена."));
         if (room.getVersion() != version) {
             throw conflict();
         }
@@ -89,6 +101,9 @@ class RoomService {
     @Transactional
     RoomView save(Long id, RoomDetails data) {
         var room = id == null ? new Room(clock.instant()) : current(id, data.version());
+        if (id != null && data.capacity() < room.getCapacity()) {
+            policy.check(id, data.capacity());
+        }
         var items = equipment.findByIdInOrderByName(data.equipmentIds());
         if (items.size() != data.equipmentIds().size()) {
             throw missingEquipment();
@@ -100,6 +115,9 @@ class RoomService {
     @Transactional
     RoomView status(long id, long version, boolean active) {
         Room room = current(id, version);
+        if (!active) {
+            policy.check(id, null);
+        }
         room.changeStatus(active, clock.instant());
         return persist(room);
     }

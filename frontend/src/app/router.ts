@@ -32,6 +32,16 @@ export const router = createRouter({
       component: WorkspaceLayout,
       children: [
         {
+          path: "bookings/new",
+          component: () => import("../features/bookings/BookingPage.vue"),
+          meta: { title: "Новая встреча" },
+        },
+        {
+          path: "bookings/:id",
+          component: () => import("../features/bookings/BookingPage.vue"),
+          meta: { title: "Встреча" },
+        },
+        {
           path: "rooms",
           component: () => import("../features/rooms/CatalogPage.vue"),
           meta: { title: "Переговорные" },

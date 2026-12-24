@@ -47,6 +47,11 @@ onMounted(() =>
           >
         </div>
         <p v-else>Без оборудования</p>
+        <RouterLink
+          v-if="room.active"
+          :to="{ path: '/bookings/new', query: { roomId: room.id } }"
+          >Забронировать</RouterLink
+        >
       </div>
     </article>
   </div>

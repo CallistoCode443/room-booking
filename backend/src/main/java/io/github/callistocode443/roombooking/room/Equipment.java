@@ -2,6 +2,7 @@ package io.github.callistocode443.roombooking.room;
 
 import jakarta.persistence.*;
 import lombok.Getter;
+import org.springframework.util.StringUtils;
 
 @Entity
 @Getter
@@ -18,6 +19,6 @@ class Equipment {
     }
 
     void rename(String name) {
-        this.name = name.strip();
+        this.name = StringUtils.capitalize(name.strip());
     }
 }

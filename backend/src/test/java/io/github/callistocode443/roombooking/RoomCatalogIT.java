@@ -69,6 +69,23 @@ class RoomCatalogIT {
     }
 
     @Test
+    void equipmentNamesStartWithCapitalAndIgnoreCaseForDuplicates() throws Exception {
+        var admin = login("admin");
+        var phone = write(admin, post(ITEMS), "{\"name\":\" телефон \"}", 201);
+        assertThat(phone.get("name").asString()).isEqualTo("Телефон");
+        for (String name : java.util.List.of("Телефон", "телефон", "ТЕЛЕФОН")) {
+            var error = write(admin, post(ITEMS), "{\"name\":\"" + name + "\"}", 409);
+            assertThat(error.get("code").asString()).isEqualTo("EQUIPMENT_ALREADY_EXISTS");
+        }
+        var other = write(admin, post(ITEMS), "{\"name\":\"HDMI\"}", 201);
+        String path = ITEMS + "/" + other.get("id").asLong();
+        write(admin, put(path), "{\"name\":\"телефон\"}", 409);
+        var renamed = write(admin, put(path), "{\"name\":\"кабель HDMI\"}", 200);
+        assertThat(renamed.get("name").asString()).isEqualTo("Кабель HDMI");
+        write(admin, put(path), "{\"name\":\"Кабель HDMI\"}", 200);
+    }
+
+    @Test
     void assignedEquipmentSurvivesReloadAndCannotBeDeletedUntilDetached() throws Exception {
         var admin = login("admin");
         String name = "{\"name\":\"Экран\"}";
