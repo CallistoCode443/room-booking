@@ -61,7 +61,11 @@ public class TokenService {
     }
 
     public long accessUser(String token) {
-        return verify(token, "access").userId();
+        return accessIdentity(token).userId();
+    }
+
+    public Identity accessIdentity(String token) {
+        return verify(token, "access");
     }
 
     public Identity refreshIdentity(String token) {

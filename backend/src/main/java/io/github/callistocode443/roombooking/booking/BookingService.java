@@ -26,9 +26,12 @@ class BookingService {
 
     record Results(List<BookingView> content, int page, int size, long totalElements, int totalPages) {}
 
-    Results mine(UserProfile actor, int page, int size, Booking.State state) {
+    Results list(UserProfile actor, int page, int size, Booking.State state, Long roomId, Long owner) {
+        if (actor.role() != Role.ADMIN && (owner == null || owner != actor.id())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Недостаточно прав.");
+        }
         var now = clock.instant();
-        var rows = bookings.mine(actor.id(), state == null ? null : state.name(), now, PageRequest.of(page, size));
+        var rows = bookings.list(owner, roomId, state == null ? null : state.name(), now, PageRequest.of(page, size));
         return new Results(rows.stream().map(row -> BookingView.of(row, actor, now)).toList(),
                 page, size, rows.getTotalElements(), rows.getTotalPages());
     }
@@ -39,7 +42,7 @@ class BookingService {
 
     @Transactional
     BookingView create(BookingInput input, UserProfile actor) {
-        lockResources(actor.id(), input.roomId(), input.roomId());
+        lockResources(actor, actor.id(), input.roomId(), input.roomId());
         var now = now();
         input.validatePeriod(now, clock.getZone());
         return persist(new Booking(actor.id(), input, now), actor);
@@ -80,7 +83,7 @@ class BookingService {
         if (keys.getOrganizerId() != actor.id() && actor.role() != Role.ADMIN) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Нельзя изменять чужую встречу.");
         }
-        lockResources(keys.getOrganizerId(), keys.getRoomId(), target);
+        lockResources(actor, keys.getOrganizerId(), keys.getRoomId(), target);
         var booking = bookings.lock(id).orElseThrow(this::missing);
         if (booking.getVersion() != version || booking.getRoomId() != keys.getRoomId()) {
             throw new ApiException(HttpStatus.CONFLICT, "OPTIMISTIC_LOCK_CONFLICT",
@@ -89,11 +92,17 @@ class BookingService {
         return booking;
     }
 
-    // Всегда блокируем владельца, затем обе комнаты по id, затем саму встречу.
-    private void lockResources(long owner, long source, Long target) {
-        var active = jdbc.queryForObject("SELECT is_active FROM users WHERE id = ? FOR UPDATE",
-                Boolean.class, owner);
-        if (!Boolean.TRUE.equals(active) && target != null) {
+    // Сначала инициатор и владелец, затем комнаты в порядке id, затем встреча.
+    private void lockResources(UserProfile actor, long owner, long source, Long target) {
+        var users = jdbc.query("""
+                SELECT id, is_active, role FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE
+                """, (rs, i) -> new LockedUser(rs.getLong(1), rs.getBoolean(2), rs.getString(3)),
+                actor.id(), owner);
+        if (users.stream().noneMatch(u -> u.id() == actor.id() && u.active()
+                && (owner == actor.id() || Role.ADMIN.name().equals(u.role())))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Доступ запрещён.");
+        }
+        if (target != null && users.stream().noneMatch(u -> u.id() == owner && u.active())) {
             throw new ApiException(HttpStatus.CONFLICT, "INACTIVE_ORGANIZER", "Организатор заблокирован.");
         }
         var rooms = jdbc.query("""
@@ -108,6 +117,7 @@ class BookingService {
         }
     }
 
+    private record LockedUser(long id, boolean active, String role) {}
     private record LockedRoom(long id, boolean active) {}
 
     private BookingView persist(Booking booking, UserProfile actor) {

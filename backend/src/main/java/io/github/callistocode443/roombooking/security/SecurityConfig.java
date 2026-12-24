@@ -47,6 +47,8 @@ class SecurityConfig {
                                 "/api/v1/auth/refresh", "/api/v1/auth/logout",
                                 "/api/v1/health", "/api/v1/health/liveness", "/api/v1/health/readiness",
                                 "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/bookings").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.HEAD, "/api/v1/bookings").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/rooms/**", "/api/v1/equipment/**").authenticated()
                         .requestMatchers("/api/v1/admin/**", "/api/v1/rooms/**", "/api/v1/equipment/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

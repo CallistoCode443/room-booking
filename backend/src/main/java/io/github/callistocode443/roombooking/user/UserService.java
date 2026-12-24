@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -100,6 +101,10 @@ public class UserService {
     private User lockActive(long id) {
         return users.lockActive(id).orElseThrow(() ->
                 new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Доступ запрещён."));
+    }
+
+    public Optional<UserProfile> accessProfile(long id, UUID sessionId) {
+        return users.activeForAccess(id, sessionId).map(mapper::profile);
     }
 
     public Optional<UserProfile> activeProfile(long id) {

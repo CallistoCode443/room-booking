@@ -22,13 +22,24 @@ export const router = createRouter({
       component: WorkspaceLayout,
       children: [
         {
+          path: "admin/users",
+          component: () => import("../features/administration/UsersPage.vue"),
+          meta: { admin: true, title: "Пользователи" },
+        },
+        {
+          path: "admin/bookings",
+          component: () => import("../features/bookings/BookingListPage.vue"),
+          props: { administration: true },
+          meta: { admin: true, title: "Все бронирования" },
+        },
+        {
           path: "profile",
           component: () => import("../features/profile/ProfilePage.vue"),
           meta: { title: "Мой профиль" },
         },
         {
           path: "my-bookings",
-          component: () => import("../features/bookings/MyBookingsPage.vue"),
+          component: () => import("../features/bookings/BookingListPage.vue"),
           meta: { title: "Мои бронирования" },
         },
         {
@@ -74,11 +85,6 @@ export const router = createRouter({
       ],
     },
     { path: "/admin", redirect: "/admin/users" },
-    {
-      path: "/admin/users",
-      component: WorkspaceLayout,
-      meta: { admin: true, title: "Пользователи" },
-    },
     { path: "/:pathMatch(.*)*", redirect: "/calendar" },
   ],
 });

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-class RefreshSessions {
+public class RefreshSessions {
     private final JdbcTemplate jdbc;
 
     void create(UUID id, long userId, String token, Instant now) {
@@ -33,7 +33,14 @@ class RefreshSessions {
                 owner.sessionId(), owner.userId(), hash(previous), Timestamp.from(now)) == 1;
     }
 
-    void revokeAll(long userId, Instant now) {
+    public void block(long userId, Instant now) {
+        jdbc.update("""
+                UPDATE refresh_sessions SET revoked_at = COALESCE(revoked_at, ?), access_revoked = TRUE
+                WHERE user_id = ? AND NOT access_revoked
+                """, Timestamp.from(now), userId);
+    }
+
+    public void revokeAll(long userId, Instant now) {
         jdbc.update("""
                 UPDATE refresh_sessions SET revoked_at = ?
                 WHERE user_id = ? AND revoked_at IS NULL

@@ -35,8 +35,8 @@ class AccessCookieFilter extends OncePerRequestFilter {
         var cookie = WebUtils.getCookie(request, AuthCookies.ACCESS);
         if (cookie != null) {
             try {
-                long id = tokens.accessUser(cookie.getValue());
-                users.activeProfile(id).ifPresent(this::authenticate);
+                var identity = tokens.accessIdentity(cookie.getValue());
+                users.accessProfile(identity.userId(), identity.sessionId()).ifPresent(this::authenticate);
             } catch (ApiException invalid) {
                 request.setAttribute(FAILURE, invalid);
             }

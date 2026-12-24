@@ -17,12 +17,22 @@ class BookingController {
     private final BookingService service;
     record Revision(@NotNull @PositiveOrZero Long version) {}
 
+    @GetMapping
+    BookingService.Results all(@AuthenticationPrincipal UserProfile actor,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(required = false) Booking.State state,
+            @RequestParam(required = false) @Positive Long roomId,
+            @RequestParam(required = false) @Positive Long organizerId) {
+        return service.list(actor, page, size, state, roomId, organizerId);
+    }
+
     @GetMapping("/me")
     BookingService.Results mine(@AuthenticationPrincipal UserProfile actor,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(required = false) Booking.State state) {
-        return service.mine(actor, page, size, state);
+        return service.list(actor, page, size, state, null, actor.id());
     }
 
     @GetMapping("/{id}")

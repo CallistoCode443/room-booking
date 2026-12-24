@@ -32,6 +32,12 @@ class User {
     private Instant createdAt;
     private Instant updatedAt;
 
+    void changeAccess(Role role, boolean active, Instant now) {
+        this.role = role;
+        this.active = active;
+        updatedAt = now;
+    }
+
     void rename(String firstName, String lastName, Instant now) {
         if (firstName != null) this.firstName = firstName.strip();
         if (lastName != null) this.lastName = lastName.strip();

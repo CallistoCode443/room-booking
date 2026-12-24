@@ -1,11 +1,33 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref, watch, onMounted } from "vue";
 import Button from "primevue/button";
 import Tag from "primevue/tag";
 import { api } from "../../shared/api/client";
 import { describeError } from "../../shared/api/errors";
 import { type Booking, states, local } from "./booking";
 
+import { allUsers, type ManagedUser } from "../administration/users";
+import type { Room } from "../rooms/catalog";
+const { administration = false } = defineProps<{ administration?: boolean }>();
+const rooms = ref<Room[]>([]);
+const users = ref<ManagedUser[]>([]);
+const roomId = ref<number | "">("");
+const organizerId = ref<number | "">("");
+const filterError = ref("");
+onMounted(async () => {
+  if (!administration) return;
+  try {
+    const [catalog, directory] = await Promise.all([
+      api.get<Room[]>("/rooms?includeInactive=true"),
+      allUsers(),
+    ]);
+    rooms.value = catalog.data;
+    users.value = directory;
+  } catch (e) {
+    filterError.value =
+      describeError(e).message || "Не удалось загрузить фильтры.";
+  }
+});
 type State = keyof typeof states;
 type Results = {
   content: (Booking & { state: State })[];
@@ -25,17 +47,26 @@ const reload = ref(0);
 const result = ref<Results>();
 const error = ref("");
 watch(
-  [state, page, reload],
+  [state, roomId, organizerId, page, reload],
   async (_, __, onCleanup) => {
     const controller = new globalThis.AbortController();
     onCleanup(() => controller.abort());
     result.value = undefined;
     error.value = "";
     try {
-      const { data } = await api.get<Results>("/bookings/me", {
-        params: { state: state.value || undefined, page: page.value, size: 10 },
-        signal: controller.signal,
-      });
+      const { data } = await api.get<Results>(
+        administration ? "/bookings" : "/bookings/me",
+        {
+          params: {
+            state: state.value || undefined,
+            roomId: roomId.value || undefined,
+            organizerId: organizerId.value || undefined,
+            page: page.value,
+            size: 10,
+          },
+          signal: controller.signal,
+        },
+      );
       if (controller.signal.aborted) return;
       if (page.value > 0 && page.value >= data.totalPages) {
         page.value = Math.max(0, data.totalPages - 1);
@@ -62,19 +93,42 @@ watch(
         </option>
       </select>
     </label>
+    <template v-if="administration">
+      <label
+        >Организатор<select v-model="organizerId" @change="page = 0">
+          <option value="">Все организаторы</option>
+          <option v-for="user in users" :key="user.id" :value="user.id">
+            {{ user.firstName }} {{ user.lastName }} · {{ user.email }}
+          </option>
+        </select></label
+      >
+      <label
+        >Комната<select v-model="roomId" @change="page = 0">
+          <option value="">Все комнаты</option>
+          <option v-for="room in rooms" :key="room.id" :value="room.id">
+            {{ room.name }}
+          </option>
+        </select></label
+      >
+    </template>
     <Button text label="Обновить" @click="reload++" />
   </div>
+  <p v-if="filterError" class="error" role="alert">{{ filterError }}</p>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-else-if="!result" role="status">Загружаем бронирования…</p>
   <template v-else-if="!result.content.length">
     <p role="status">
       {{
-        state
-          ? "Встреч с таким состоянием нет."
-          : "У вас пока нет бронирований."
+        administration
+          ? "Бронирований по заданным условиям нет."
+          : state
+            ? "Встреч с таким состоянием нет."
+            : "У вас пока нет бронирований."
       }}
     </p>
-    <RouterLink to="/search">Найти свободную комнату</RouterLink>
+    <RouterLink v-if="!administration" to="/search"
+      >Найти свободную комнату</RouterLink
+    >
   </template>
   <template v-else>
     <p>Всего встреч — {{ result.totalElements }} · Время московское</p>
@@ -86,6 +140,7 @@ watch(
     >
       <div>
         <strong>{{ event.title }}</strong>
+        <p v-if="administration">Организатор — {{ event.organizerName }}</p>
         <p>
           {{ event.roomName }} ·
           {{ local(event.startAt).date.split("-").reverse().join(".") }}
@@ -124,6 +179,10 @@ watch(
   margin: 20px 0;
   align-items: end;
   justify-content: start;
+}
+label {
+  min-width: 0;
+  max-width: min(100%, 290px);
 }
 select {
   display: block;

@@ -75,7 +75,12 @@ class BookingIT {
     }
 
     private Cookie cookie(long id) {
-        return new Cookie("access_token", tokens.issue(id, UUID.randomUUID()).access());
+        UUID session = UUID.randomUUID();
+        db.update("""
+                INSERT INTO refresh_sessions (id, user_id, token_hash, created_at, expires_at)
+                VALUES (?, ?, ?, NOW(), NOW() + INTERVAL '7 days')
+                """, session, id, session.toString());
+        return new Cookie("access_token", tokens.issue(id, session).access());
     }
 
     private String data(int room, String start, String end) {

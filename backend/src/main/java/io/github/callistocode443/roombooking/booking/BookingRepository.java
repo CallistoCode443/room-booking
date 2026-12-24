@@ -50,8 +50,10 @@ interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query(DETAILS + " WHERE b.id = :id")
     Optional<Row> details(long id);
 
-    String MINE = """
-            WHERE b.organizerId = :owner AND (:state IS NULL OR :state = CASE
+    String FILTERS = """
+            WHERE (:owner IS NULL OR b.organizerId = :owner)
+            AND (:roomId IS NULL OR b.roomId = :roomId)
+            AND (:state IS NULL OR :state = CASE
                 WHEN b.status = CANCELLED THEN 'CANCELLED'
                 WHEN b.finishedAt IS NOT NULL THEN 'FINISHED_EARLY'
                 WHEN b.startAt > :now THEN 'SCHEDULED'
@@ -59,7 +61,7 @@ interface BookingRepository extends JpaRepository<Booking, Long> {
                 ELSE 'COMPLETED' END)
             """;
 
-    @Query(value = DETAILS + MINE + " ORDER BY b.startAt DESC, b.id DESC",
-            countQuery = "SELECT COUNT(b) FROM Booking b " + MINE)
-    Page<Row> mine(long owner, String state, Instant now, Pageable pageable);
+    @Query(value = DETAILS + FILTERS + " ORDER BY b.startAt DESC, b.id DESC",
+            countQuery = "SELECT COUNT(b) FROM Booking b " + FILTERS)
+    Page<Row> list(Long owner, Long roomId, String state, Instant now, Pageable pageable);
 }

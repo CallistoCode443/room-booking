@@ -46,6 +46,7 @@ async function logout() {
         <RouterLink to="/admin/rooms">Комнаты</RouterLink>
         <RouterLink to="/admin/equipment">Оборудование</RouterLink>
         <RouterLink to="/admin/users">Пользователи</RouterLink>
+        <RouterLink to="/admin/bookings">Все бронирования</RouterLink>
       </template>
     </nav>
     <main class="layout-main">
@@ -61,9 +62,6 @@ async function logout() {
         />
       </div>
       <h1>{{ $route.meta.title }}</h1>
-      <p v-if="$route.path === '/admin/users'">
-        Здесь появится управление сотрудниками и их ролями.
-      </p>
       <RouterView />
     </main>
   </div>

@@ -1,0 +1,1 @@
+ALTER TABLE refresh_sessions ADD COLUMN access_revoked BOOLEAN NOT NULL DEFAULT FALSE;
