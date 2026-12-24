@@ -107,6 +107,13 @@ async function submit() {
         >
           Аккаунт создан. Теперь можно войти.
         </p>
+        <p
+          v-if="!registering && route.query.passwordChanged === '1'"
+          role="status"
+          class="notice"
+        >
+          Пароль изменён. Войдите с новым паролем.
+        </p>
         <form @submit.prevent="submit">
           <div class="form-grid">
             <div

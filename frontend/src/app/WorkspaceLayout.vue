@@ -38,6 +38,7 @@ async function logout() {
       <RouterLink to="/calendar">Расписание</RouterLink>
       <RouterLink to="/search">Найти комнату</RouterLink>
       <RouterLink to="/bookings/new">Забронировать</RouterLink>
+      <RouterLink to="/my-bookings">Мои бронирования</RouterLink>
       <RouterLink to="/rooms">Переговорные</RouterLink>
       <RouterLink to="/profile">Мой профиль</RouterLink>
       <template v-if="session.profile.role === 'ADMIN'">
@@ -60,8 +61,7 @@ async function logout() {
         />
       </div>
       <h1>{{ $route.meta.title }}</h1>
-      <p v-if="$route.path === '/profile'">{{ session.profile.email }}</p>
-      <p v-else-if="$route.path === '/admin/users'">
+      <p v-if="$route.path === '/admin/users'">
         Здесь появится управление сотрудниками и их ролями.
       </p>
       <RouterView />

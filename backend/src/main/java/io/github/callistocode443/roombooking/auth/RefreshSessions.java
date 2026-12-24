@@ -33,6 +33,13 @@ class RefreshSessions {
                 owner.sessionId(), owner.userId(), hash(previous), Timestamp.from(now)) == 1;
     }
 
+    void revokeAll(long userId, Instant now) {
+        jdbc.update("""
+                UPDATE refresh_sessions SET revoked_at = ?
+                WHERE user_id = ? AND revoked_at IS NULL
+                """, Timestamp.from(now), userId);
+    }
+
     void revoke(TokenService.Identity owner, String token, Instant now) {
         jdbc.update("""
                 UPDATE refresh_sessions SET revoked_at = ?

@@ -356,4 +356,25 @@ class BookingIT {
             stats.setStatisticsEnabled(false);
         }
     }
+
+    @Test
+    void filtersOwnBookingsByComputedStateBeforePagination() throws Exception {
+        db.update("""
+                INSERT INTO bookings (room_id, organizer_id, title, start_at, end_at, finished_at, created_at, updated_at)
+                VALUES (10,20,'Past','2026-03-01 08:00+03','2026-03-01 09:00+03',NULL,NOW(),NOW()),
+                       (10,20,'Short','2026-03-01 09:00+03','2026-03-01 10:00+03','2026-03-01 09:30+03',NOW(),NOW()),
+                       (10,20,'Now','2026-03-01 10:00+03','2026-03-01 11:00+03',NULL,NOW(),NOW())
+                """);
+        var cancelled = expect(owner, post(API), slot(10), 201);
+        expect(owner, post(API + "/" + cancelled.get("id").asLong() + "/cancel"), VERSION, 200);
+        expect(owner, post(API), slot(10), 201);
+        expect(colleague, post(API), slot(11), 201);
+        for (String state : List.of("SCHEDULED", "IN_PROGRESS", "COMPLETED", "FINISHED_EARLY", "CANCELLED")) {
+            var result = expect(owner, get(API + "/me?size=1&state=" + state), null, 200);
+            assertThat(result.get("totalElements").asLong()).isOne();
+            assertThat(result.get("content").get(0).get("state").asString()).isEqualTo(state);
+            assertThat(result.get("content").get(0).get("organizerId").asLong()).isEqualTo(20);
+        }
+        expect(owner, get(API + "/me?state=UNKNOWN"), null, 400);
+    }
 }

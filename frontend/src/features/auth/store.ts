@@ -37,10 +37,30 @@ export const useSession = defineStore("session", () => {
     await api.post("/auth/register", form);
   }
 
+  async function rename(firstName: string, lastName: string) {
+    profile.value = (
+      await api.patch<Profile>("/users/me", { firstName, lastName })
+    ).data;
+  }
+
+  async function changePassword(currentPassword: string, newPassword: string) {
+    await api.put("/users/me/password", { currentPassword, newPassword });
+    profile.value = null;
+  }
+
   async function logout() {
     await api.post("/auth/logout");
     profile.value = null;
   }
 
-  return { profile, unavailable, restore, login, register, logout };
+  return {
+    profile,
+    unavailable,
+    restore,
+    login,
+    register,
+    rename,
+    changePassword,
+    logout,
+  };
 });

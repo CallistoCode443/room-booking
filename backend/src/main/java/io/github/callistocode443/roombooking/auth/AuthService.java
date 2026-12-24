@@ -55,6 +55,12 @@ class AuthService {
         sessions.revoke(owner, token, clock.instant());
     }
 
+    @Transactional
+    public void changePassword(long userId, String currentPassword, String newPassword) {
+        users.changePassword(userId, currentPassword, newPassword);
+        sessions.revokeAll(userId, clock.instant());
+    }
+
     record Login(UserProfile profile, TokenService.Pair tokens) {
     }
 }

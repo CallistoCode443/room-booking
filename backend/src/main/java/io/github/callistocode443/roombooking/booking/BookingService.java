@@ -26,9 +26,9 @@ class BookingService {
 
     record Results(List<BookingView> content, int page, int size, long totalElements, int totalPages) {}
 
-    Results mine(UserProfile actor, int page, int size) {
-        var rows = bookings.mine(actor.id(), PageRequest.of(page, size));
+    Results mine(UserProfile actor, int page, int size, Booking.State state) {
         var now = clock.instant();
+        var rows = bookings.mine(actor.id(), state == null ? null : state.name(), now, PageRequest.of(page, size));
         return new Results(rows.stream().map(row -> BookingView.of(row, actor, now)).toList(),
                 page, size, rows.getTotalElements(), rows.getTotalPages());
     }

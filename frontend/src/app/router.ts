@@ -18,14 +18,19 @@ export const router = createRouter({
       meta: { public: true, title: "Регистрация" },
     },
     {
-      path: "/profile",
-      component: WorkspaceLayout,
-      meta: { title: "Мой профиль" },
-    },
-    {
       path: "/",
       component: WorkspaceLayout,
       children: [
+        {
+          path: "profile",
+          component: () => import("../features/profile/ProfilePage.vue"),
+          meta: { title: "Мой профиль" },
+        },
+        {
+          path: "my-bookings",
+          component: () => import("../features/bookings/MyBookingsPage.vue"),
+          meta: { title: "Мои бронирования" },
+        },
         {
           path: "calendar",
           component: () => import("../features/calendar/CalendarPage.vue"),

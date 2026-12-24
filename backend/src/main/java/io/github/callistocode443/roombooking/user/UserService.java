@@ -63,6 +63,7 @@ public class UserService {
         }
     }
 
+    @Transactional
     public Optional<UserProfile> authenticate(String email, String password) {
         Optional<User> user = users.byEmail(normalize(email));
         String hash = user.map(User::getPasswordHash).orElse(dummyHash);
@@ -70,6 +71,35 @@ public class UserService {
             return Optional.empty();
         }
         return user.filter(User::isActive).map(mapper::profile);
+    }
+
+    @Transactional
+    UserProfile rename(long id, String firstName, String lastName) {
+        if ((firstName == null && lastName == null) || (firstName != null && firstName.isBlank())
+                || (lastName != null && lastName.isBlank())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Укажите имя или фамилию.");
+        }
+        var user = lockActive(id);
+        user.rename(firstName, lastName, clock.instant());
+        return mapper.profile(user);
+    }
+
+    @Transactional
+    public void changePassword(long id, String currentPassword, String newPassword) {
+        var user = lockActive(id);
+        if (!fitsBcrypt(currentPassword) || !passwords.matches(currentPassword, user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CURRENT_PASSWORD", "Неверный текущий пароль.");
+        }
+        if (!fitsBcrypt(newPassword)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                    "Пароль должен занимать не более 72 байт в UTF-8.");
+        }
+        user.changePassword(passwords.encode(newPassword), clock.instant());
+    }
+
+    private User lockActive(long id) {
+        return users.lockActive(id).orElseThrow(() ->
+                new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Доступ запрещён."));
     }
 
     public Optional<UserProfile> activeProfile(long id) {

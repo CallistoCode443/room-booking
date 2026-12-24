@@ -50,7 +50,16 @@ interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query(DETAILS + " WHERE b.id = :id")
     Optional<Row> details(long id);
 
-    @Query(value = DETAILS + " WHERE b.organizerId = :owner ORDER BY b.startAt DESC, b.id DESC",
-            countQuery = "SELECT COUNT(b) FROM Booking b WHERE b.organizerId = :owner")
-    Page<Row> mine(long owner, Pageable pageable);
+    String MINE = """
+            WHERE b.organizerId = :owner AND (:state IS NULL OR :state = CASE
+                WHEN b.status = CANCELLED THEN 'CANCELLED'
+                WHEN b.finishedAt IS NOT NULL THEN 'FINISHED_EARLY'
+                WHEN b.startAt > :now THEN 'SCHEDULED'
+                WHEN b.endAt > :now THEN 'IN_PROGRESS'
+                ELSE 'COMPLETED' END)
+            """;
+
+    @Query(value = DETAILS + MINE + " ORDER BY b.startAt DESC, b.id DESC",
+            countQuery = "SELECT COUNT(b) FROM Booking b " + MINE)
+    Page<Row> mine(long owner, String state, Instant now, Pageable pageable);
 }

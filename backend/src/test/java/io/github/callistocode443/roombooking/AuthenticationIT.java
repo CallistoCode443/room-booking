@@ -24,6 +24,8 @@ import tools.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -50,9 +52,13 @@ class AuthenticationIT {
     }
 
     private MockHttpServletRequestBuilder request(String action) throws Exception {
+        return csrf(post(AUTH + action));
+    }
+
+    private MockHttpServletRequestBuilder csrf(MockHttpServletRequestBuilder request) throws Exception {
         var csrf = mvc.perform(get(AUTH + "csrf")).andExpect(status().isOk()).andReturn().getResponse();
         var body = json.readTree(csrf.getContentAsByteArray());
-        return post(AUTH + action).cookie(csrf.getCookie("XSRF-TOKEN"))
+        return request.cookie(csrf.getCookie("XSRF-TOKEN"))
                 .header(body.get("headerName").asString(), body.get("token").asString())
                 .contentType(MediaType.APPLICATION_JSON);
     }
@@ -199,5 +205,52 @@ class AuthenticationIT {
         jdbc.update(sessionSql, id);
         assertThatThrownBy(() -> jdbc.update(sessionSql, id))
                 .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+    }
+
+    @Test
+    void profileOnlyChangesOwnNames() throws Exception {
+        var access = login("name@example.test").getCookie("access_token");
+        mvc.perform(csrf(patch(ME)).cookie(access).content("""
+                {"firstName":" Анна ","email":"other@example.test","role":"ADMIN","id":1,"active":false}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.firstName").value("Анна"))
+                .andExpect(jsonPath("$.lastName").value("Иванов")).andExpect(jsonPath("$.role").value("EMPLOYEE"))
+                .andExpect(jsonPath("$.email").value("name@example.test"));
+        mvc.perform(csrf(patch(ME)).cookie(access).content("""
+                {"lastName":"Иванова"}
+                """)).andExpect(status().isOk());
+        mvc.perform(csrf(patch(ME)).cookie(access).content("""
+                {"firstName":" "}
+                """)).andExpect(status().isBadRequest());
+        mvc.perform(get(ME).cookie(access)).andExpect(jsonPath("$.firstName").value("Анна"))
+                .andExpect(jsonPath("$.lastName").value("Иванова")).andExpect(jsonPath("$.passwordHash").doesNotExist());
+    }
+
+    @Test
+    void changingPasswordRequiresCurrentPasswordAndRevokesRefreshOnBothDevices() throws Exception {
+        String email = "change@example.test";
+        String path = ME + "/password";
+        var first = login(email);
+        var second = mvc.perform(credentials(email, PASSWORD)).andReturn().getResponse();
+        var access = first.getCookie("access_token");
+        String payload = """
+                {"currentPassword":"%s","newPassword":"%s"}
+                """;
+        mvc.perform(put(path).cookie(access).contentType(MediaType.APPLICATION_JSON)
+                .content(payload.formatted(PASSWORD, "next-password"))).andExpect(status().isForbidden());
+        mvc.perform(csrf(put(path)).cookie(access).content(payload.formatted("wrong", "next-password")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_CURRENT_PASSWORD"));
+        mvc.perform(csrf(put(path)).cookie(access).content(payload.formatted(PASSWORD, "я".repeat(37))))
+                .andExpect(status().isBadRequest());
+        var changed = mvc.perform(csrf(put(path)).cookie(access).content(payload.formatted(PASSWORD, "next-password")))
+                .andExpect(status().isNoContent()).andReturn().getResponse();
+        assertThat(changed.getCookie("access_token").getMaxAge()).isZero();
+        assertThat(changed.getCookie("refresh_token").getMaxAge()).isZero();
+        for (var device : java.util.List.of(first, second)) {
+            mvc.perform(request("refresh").cookie(device.getCookie("refresh_token")))
+                    .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(get(ME).cookie(second.getCookie("access_token"))).andExpect(status().isOk());
+        mvc.perform(credentials(email, PASSWORD)).andExpect(status().isUnauthorized());
+        mvc.perform(credentials(email, "next-password")).andExpect(status().isOk());
     }
 }

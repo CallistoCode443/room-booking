@@ -32,6 +32,17 @@ class User {
     private Instant createdAt;
     private Instant updatedAt;
 
+    void rename(String firstName, String lastName, Instant now) {
+        if (firstName != null) this.firstName = firstName.strip();
+        if (lastName != null) this.lastName = lastName.strip();
+        updatedAt = now;
+    }
+
+    void changePassword(String hash, Instant now) {
+        passwordHash = hash;
+        updatedAt = now;
+    }
+
     User(String email, String hash, String firstName, String lastName, Role role, Instant now) {
         this.email = email;
         this.passwordHash = hash;
