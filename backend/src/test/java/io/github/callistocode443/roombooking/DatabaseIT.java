@@ -42,6 +42,9 @@ class DatabaseIT {
             @Autowired JdbcTemplate jdbc, @Autowired Flyway flyway) {
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class))
                 .isEqualTo("room_booking_test");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rooms", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM bookings", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE role='EMPLOYEE'", Integer.class)).isZero();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM flyway_schema_history

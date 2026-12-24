@@ -1,0 +1,5 @@
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev,demo
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in .env.demo}
