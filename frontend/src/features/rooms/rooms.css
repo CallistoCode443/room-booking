@@ -20,9 +20,18 @@
   object-fit: contain;
   background: #f4f7f6;
 }
-.room-grid img {
-  aspect-ratio: 16/9;
+.room-catalog .room-card > img,
+.room-photo-placeholder {
+  flex: none;
+  height: 148px;
   object-fit: cover;
+}
+.room-photo-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  background: #edf5f2;
+  color: #69978b;
 }
 .room-info,
 .room-photo {
@@ -32,6 +41,44 @@
 }
 .room-info h2 {
   line-height: 1.2;
+}
+.room-catalog .room-card,
+.room-catalog .room-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.room-catalog .room-info {
+  flex: 1;
+  gap: 8px;
+  padding: 16px;
+}
+.room-catalog h2 {
+  font-size: 1.25rem;
+}
+.room-catalog p {
+  font-size: 0.875rem;
+}
+.room-catalog .room-actions {
+  gap: 6px;
+}
+.room-catalog .room-tag {
+  max-width: 100%;
+  padding: 3px 8px;
+}
+.room-catalog .room-book {
+  margin-top: auto;
+  padding: 8px 12px;
+  text-align: center;
+  border: 1px solid #006956;
+  border-radius: 8px;
+}
+.room-catalog .room-book:hover,
+.room-catalog .room-book:focus-visible {
+  background: #006956;
+  color: white;
+  text-decoration: none;
 }
 .description {
   white-space: pre-line;
