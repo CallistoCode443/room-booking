@@ -17,6 +17,8 @@ const items = ref<Equipment[]>([]);
 const { run, busy, error } = useRequest();
 const editing = ref(false);
 const selected = ref<Room>();
+const photoInput = ref<globalThis.HTMLInputElement>();
+const uploading = ref(false);
 const form = ref(draft());
 function draft(room?: Room) {
   return {
@@ -65,12 +67,13 @@ function toggle(room: Room) {
     await load();
   });
 }
-function changePhoto(room: Room, file?: globalThis.File) {
+async function changePhoto(room: Room, file?: globalThis.File) {
   if (file && file.size > 5 * 1024 * 1024) {
     error.value = "Размер фотографии превышает 5 МиБ.";
     return;
   }
-  run(async () => {
+  uploading.value = !!file;
+  await run(async () => {
     const path = `/rooms/${room.id}/image?version=${room.version}`;
     if (file) {
       const data = new globalThis.FormData();
@@ -79,6 +82,7 @@ function changePhoto(room: Room, file?: globalThis.File) {
     } else selected.value = (await api.delete<Room>(path)).data;
     await load();
   });
+  uploading.value = false;
 }
 function upload(room: Room, event: globalThis.Event) {
   const input = event.target as globalThis.HTMLInputElement;
@@ -179,7 +183,9 @@ function upload(room: Room, event: globalThis.Event) {
     </form>
     <section v-if="selected" class="room-photo">
       <h2>Фотография</h2>
-      <p>JPEG или PNG до 5 МиБ и 16 Мп. Изменения фото сохраняются сразу.</p>
+      <p id="photo-hint">
+        JPEG или PNG до 5 МиБ и 16 Мп. Изменения фото сохраняются сразу.
+      </p>
       <img
         v-if="selected.hasImage"
         :src="photo(selected)"
@@ -187,12 +193,47 @@ function upload(room: Room, event: globalThis.Event) {
       />
       <div class="room-actions">
         <input
+          ref="photoInput"
+          hidden
           type="file"
           aria-label="Фотография"
           accept="image/jpeg,image/png"
           :disabled="busy"
           @change="upload(selected, $event)"
         />
+        <Button
+          type="button"
+          outlined
+          :label="
+            uploading
+              ? 'Загрузка…'
+              : selected.hasImage
+                ? 'Заменить фото'
+                : 'Загрузить фото'
+          "
+          :loading="uploading"
+          :disabled="busy"
+          aria-describedby="photo-hint"
+          @click="photoInput?.click()"
+        >
+          <template #icon>
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"
+              />
+            </svg>
+          </template>
+        </Button>
         <Button
           v-if="selected.hasImage"
           text

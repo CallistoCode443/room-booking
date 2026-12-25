@@ -37,10 +37,13 @@ test("Комната, бронирования сотрудника, блоки�
       (r) => r.request().method() === "PUT" && r.url().includes("/image"),
     );
     const buffer = await admin.locator("h1").screenshot();
-    await admin
-      .getByLabel("Фотография")
-      .setInputFiles({ name: "room.png", mimeType: "image/png", buffer });
+    const chooser = admin.waitForEvent("filechooser");
+    await button(admin, "Загрузить фото").click();
+    await (
+      await chooser
+    ).setFiles({ name: "room.png", mimeType: "image/png", buffer });
     expect((await upload).status()).toBe(200);
+    await expect(button(admin, "Заменить фото")).toBeEnabled();
     await expect(admin.locator(".room-photo img")).toBeVisible();
   });
   await test.step("Сотрудник регистрируется и меняет профиль", async () => {
